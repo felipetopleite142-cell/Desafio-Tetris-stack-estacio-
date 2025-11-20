@@ -1,0 +1,146 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+//------------------------------------
+//  ESTRUTURAS
+//------------------------------------
+typedef struct {
+    int id;
+    char tipo;
+} Peca;
+
+#define TAM_FILA 5
+
+typedef struct {
+    Peca itens[TAM_FILA];
+    int inicio, fim, quantidade;
+} Fila;
+
+//------------------------------------
+//  FUNÇÕES DA FILA
+//------------------------------------
+void inicializarFila(Fila *f) {
+    f->inicio = 0;
+    f->fim = 0;
+    f->quantidade = 0;
+}
+
+int filaCheia(Fila *f) {
+    return f->quantidade == TAM_FILA;
+}
+
+int filaVazia(Fila *f) {
+    return f->quantidade == 0;
+}
+
+void enfileirar(Fila *f, Peca p) {
+    if (filaCheia(f)) return;
+    f->itens[f->fim] = p;
+    f->fim = (f->fim + 1) % TAM_FILA;
+    f->quantidade++;
+}
+
+Peca desenfileirar(Fila *f) {
+    Peca vazio = {-1, '?'};
+    if (filaVazia(f)) return vazio;
+
+    Peca p = f->itens[f->inicio];
+    f->inicio = (f->inicio + 1) % TAM_FILA;
+    f->quantidade--;
+    return p;
+}
+
+//------------------------------------
+//  GERAR PEÇA
+//------------------------------------
+Peca gerarPeca() {
+    char tipos[] = {'I', 'O', 'L', 'J', 'T', 'S', 'Z'};
+    Peca p;
+    p.id = rand() % 1000;
+    p.tipo = tipos[rand() % 7];
+    return p;
+}
+
+//------------------------------------
+//  RESERVA (SISTEMA DE TROCA)
+//------------------------------------
+Peca reserva = {-1, '?'};
+
+Peca trocarComReserva(Peca atual) {
+    Peca temp = reserva;
+    reserva = atual;
+    return temp.id == -1 ? (Peca){-1, '?'} : temp;
+}
+
+//------------------------------------
+//  VISUALIZAR
+//------------------------------------
+void visualizar(Fila *f) {
+    printf("\n--- FILA ATUAL ---\n");
+    if (filaVazia(f)) { printf("(vazia)\n"); return; }
+
+    int idx = f->inicio;
+    for (int i = 0; i < f->quantidade; i++) {
+        printf("[%d] Tipo: %c\n", f->itens[idx].id, f->itens[idx].tipo);
+        idx = (idx + 1) % TAM_FILA;
+    }
+
+    printf("\nReserva: ");
+    if (reserva.id == -1) printf("(vazia)\n");
+    else printf("ID %d, Tipo %c\n", reserva.id, reserva.tipo);
+}
+
+//------------------------------------
+//  MAIN NIVEL 1
+//------------------------------------
+int main() {
+    Fila fila;
+    inicializarFila(&fila);
+    srand(10);
+
+    for (int i = 0; i < TAM_FILA; i++) enfileirar(&fila, gerarPeca());
+
+    int opcao;
+
+    do {
+        printf("\n*** Tetris Stack - Nivel 1 ***\n");
+        printf("1. Visualizar estruturas\n");
+        printf("2. Jogar peca\n");
+        printf("3. Reservar/trocar peca\n");
+        printf("0. Sair\n");
+        printf("Escolha: ");
+        scanf("%d", &opcao);
+
+        if (opcao == 1) {
+            visualizar(&fila);
+        }
+        else if (opcao == 2) {
+            if (filaVazia(&fila)) printf("Fila vazia!\n");
+            else {
+                Peca jogada = desenfileirar(&fila);
+                printf("\n>> Jogou: ID %d, Tipo %c <<\n", jogada.id, jogada.tipo);
+                enfileirar(&fila, gerarPeca());
+            }
+        }
+        else if (opcao == 3) {
+            if (filaVazia(&fila)) printf("Fila vazia!\n");
+            else {
+                Peca topo = desenfileirar(&fila);
+                printf("\nPeca atual: %d (%c)\n", topo.id, topo.tipo);
+                Peca devolvida = trocarComReserva(topo);
+
+                if (devolvida.id != -1) {
+                    printf("Trocou com reserva!\n");
+                    enfileirar(&fila, devolvida);
+                } else {
+                    printf("Reserva preenchida!\n");
+                    enfileirar(&fila, gerarPeca());
+                }
+            }
+        }
+
+    } while (opcao != 0);
+
+    return 0;
+}
